@@ -56,6 +56,17 @@ export const STATUSICOON = {
   trofee: zegel("M7 3h10v5q0 7-5 7T7 8ZM7 5H3v3q0 4 5 4m9-7h4v3q0 4-5 4m-4 3v5m-5 1h10"),
 };
 
+// Kenmerken: hoe een kaart haar doel kiest. Zo zie je in één oogopslag wie ze aanvalt.
+const teken = pad => `<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="${pad}"/></svg>`;
+export const KENMERKICOON = {
+  // een boog over de voorste heen, naar de achterste
+  achterhoede: teken("M3 15Q10 1 19 13m0 0-.5-4.5m.5 4.5-4.3-1.2M2 20h4m3 0h4m4 0h5"),
+  // drie pijlen tegelijk: de hele rij
+  salvo: teken("M3 5h13m-3-3 3 3-3 3M3 12h13m-3-3 3 3-3 3M3 19h13m-3-3 3 3-3 3M20 3v18"),
+  // vizier op de zwakste
+  scherpschutter: teken("M6 12a6 6 0 1 0 12 0 6 6 0 1 0-12 0M12 2v5m0 10v5M2 12h5m10 0h5M11 12h2"),
+};
+
 /* ───────── opslag ───────── */
 const SLEUTEL = { run: "kaartspel-run", meta: "kaartspel-meta", instellingen: "kaartspel-instellingen" };
 export const opslag = {

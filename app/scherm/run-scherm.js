@@ -34,6 +34,24 @@ const KNOOPART = {
   universiteit: "plekken/bloomsbury.jpg", logement: "plekken/whitechapel.jpg", seance: "plekken/marylebone.jpg", club: "plekken/pall-mall.jpg",
   kist: "plekken/st-katharine-docks.jpg", ontmoeting: "plekken/limehouse.jpg", boekwinkel: "plekken/occulte-boekwinkel.jpg",
 };
+// Wat een knooppunt doet, in eenvoudige zinnen. Je leest dit door op een medaillon te tikken.
+const KNOOPUITLEG = {
+  gevecht: "Een gevecht tegen een groep vijanden. Win je, dan krijg je Ponden en kies je een nieuwe kaart voor je stapel.",
+  baas: "Het laatste gevecht van deze akte, tegen de baas. Versla de baas en de vijanden die nog over zijn slaan op de vlucht.",
+  scheur: "Een scheur in de werkelijkheid. Hier wacht een zwaar gevecht. Win je, dan krijg je een artefact: een voorwerp dat je de hele run helpt.",
+  markt: "Hier koop je met Ponden spullen en middeltjes. Je kunt ook een Zegel kopen. Een kaart met een Zegel zit altijd in je beginhand en kost geen beurt.",
+  logement: "Een goedkoop logement vol mensen. Je kiest een nieuwe bondgenoot voor je stapel. Gewonde bondgenoten knappen hier weer helemaal op.",
+  ziekenhuis: "Je kiest één ding. Je held herstelt een deel van zijn Lichaam, of je laat je gewonde bondgenoten verzorgen. Herstellen gaat nooit boven je maximum.",
+  gaarkeuken: "Je kiest één ding. Je Geest herstelt helemaal, of je eet je sterker: je maximale Lichaam wordt 3 hoger en je herstelt 5 Lichaam.",
+  kerk: "Je mag tot 2 kaarten uit je stapel weghalen, ook Waanzin-kaarten. Met een kleinere stapel trek je je beste kaarten vaker.",
+  universiteit: "Je kiest een kaart uit je stapel en verbetert hem. Een verbeterde kaart heeft een + achter zijn naam en werkt sterker.",
+  seance: "Een geestenbezwering. Je verliest 3 Geest, maar je krijgt een artefact. Soms komt er nog iets mee terug.",
+  ontmoeting: "Je komt iemand tegen in de nacht. Je leest een kort verhaal en kiest wat je doet. Elke keuze heeft een ander gevolg.",
+  club: "Een herenclub. Hier hoor je wat de baas aan het eind van deze akte doet. Zo kun je je voorbereiden.",
+  kist: "Een kist vol spullen. Je kiest er één spul of barricade uit voor je stapel.",
+  boekwinkel: "Hier koop je met Ponden spreuken, rituelen en talismannen. Een talisman hang je aan een kaart. Hij blijft de hele run aan die kaart hangen.",
+};
+
 const AKTE = ["De kades en de East End", "De West End en de salons", "Onder Londen, door de Scheur"];
 const AKTE3 = { start: [110, 330], riolen: [300, 470], ondergrondse: [460, 230], pestputten: [660, 470], hart: [860, 330] };
 
@@ -76,9 +94,9 @@ export function kaartScherm(app, opties, overzicht = false) {
   })[id] || id;
   function bedien(g, label, klik) {
     g.setAttribute("role", "button"); g.setAttribute("tabindex", "0"); g.setAttribute("aria-label", label);
-    g.addEventListener("click", klik);
+    g.addEventListener("click", e => { e.stopPropagation(); klik(); });
     g.addEventListener("keydown", e => {
-      if (e.key === "Enter" || e.key === " ") { e.preventDefault(); klik(); }
+      if (e.key === "Enter" || e.key === " ") { e.preventDefault(); e.stopPropagation(); klik(); }
     });
   }
   async function reis(handeling) {
@@ -136,10 +154,16 @@ export function kaartScherm(app, opties, overzicht = false) {
         const soort = KNOOPSOORTEN[k.soort];
         const g = medaillon(k.soort, px, py, overzicht ? 16 : 24,
           bezocht ? "bezocht" : isVolgende ? "volgende" : "", soort.naam + " · " + soort.tekst, overzicht ? "" : soort.naam);
-        if (isVolgende) { volgendPunt = [px, py]; bedien(g, "Bezoek " + soort.naam, () => reis({ soort: "verder" })); }
+        if (isVolgende) volgendPunt = [px, py];
+        const keuzePad = huidig && run.pos.pad == null;
+        bedien(g, `${soort.naam}: lees wat dit doet`, () => {
+          if (keuzePad) wijsPadAan(pi);
+          toonKnoop(k.soort, k.gevecht, isVolgende ? { tekst: `Ga naar ${soort.naam}`, doe: () => reis({ soort: "verder" }) }
+            : keuzePad ? { tekst: `Kies pad ${pi + 1}`, doe: () => reis({ soort: "kiesPad", pad: pi }) } : null, bezocht);
+        });
         groep.append(g);
       });
-      if (huidig && run.pos.pad == null) bedien(groep, `Kies pad ${pi + 1}: ${pad.map(k => KNOOPSOORTEN[k.soort].naam).join(", ")}`, () => reis({ soort: "kiesPad", pad: pi }));
+      if (huidig && run.pos.pad == null) bedien(groep, `Bekijk pad ${pi + 1}: ${pad.map(k => KNOOPSOORTEN[k.soort].naam).join(", ")}`, () => wijsPadAan(pi));
       s.append(groep);
     });
   });
@@ -152,7 +176,9 @@ export function kaartScherm(app, opties, overzicht = false) {
     if (isVolgende) volgendeKnoop = { soort: baas ? "baas" : "gevecht", gevecht: gd.gevecht };
     const g = medaillon(baas ? "baas" : "gevecht", x, y, baas ? 28 : 25, gi < run.pos.gedeelte ? "bezocht" : isVolgende ? "volgende" : "",
       gd.gevecht.naam, overzicht ? locatie(gd.gevecht.plek) : baas ? "Baas" : "Gevecht");
-    if (isVolgende) { volgendPunt = [x, y]; bedien(g, gd.gevecht.naam, () => reis({ soort: "verder" })); }
+    if (isVolgende) volgendPunt = [x, y];
+    bedien(g, `${gd.gevecht.naam}: bekijk de vijanden`, () => toonKnoop(baas ? "baas" : "gevecht", gd.gevecht,
+      isVolgende ? { tekst: baas ? "Naar de baas" : "Naar het gevecht", doe: () => reis({ soort: "verder" }) } : null, gi < run.pos.gedeelte));
     s.append(g);
   });
   if (!overzicht) s.append(medaillon("logement", ...vertrek, 22, "", "Vertrekpunt", "Vertrek"));
@@ -162,14 +188,41 @@ export function kaartScherm(app, opties, overzicht = false) {
   const held = B().helden[run.held];
   const gd = huidigGedeelte(run);
   const info = el("div", { class: "volgendinfo" });
+  // Een pad bekijken is nog geen keuze: pas de knop "Neem pad" zet je op weg.
+  const padUitleg = el("div", { class: "paduitleg" });
+  function wijsPadAan(pi) {
+    speel("klik");
+    s.querySelectorAll(".padkeuze").forEach(gr => gr.classList.toggle("voorkeur", gr.dataset.pad === String(pi)));
+    info.querySelectorAll(".padknop").forEach(b => { const ja = b.dataset.pad === String(pi); b.classList.toggle("gekozen", ja); b.setAttribute("aria-pressed", String(ja)); });
+    const pad = gd.paden[pi];
+    padUitleg.replaceChildren(
+      el("h4", {}, `Pad ${pi + 1}`),
+      el("ul", { class: "padhaltes" }, pad.map(k => el("li", {}, el("b", {}, KNOOPSOORTEN[k.soort].naam + ": "), KNOOPUITLEG[k.soort] || KNOOPSOORTEN[k.soort].tekst))),
+      el("button", { class: "knop", onclick: () => reis({ soort: "kiesPad", pad: pi }) }, `Neem pad ${pi + 1}`));
+    padUitleg.querySelector("button").scrollIntoView?.({ block: "nearest", behavior: reduceMotion() ? "auto" : "smooth" });
+  }
+  async function toonKnoop(soort, gevecht, verder, bezocht) {
+    speel("klik");
+    const ks = KNOOPSOORTEN[soort] || { naam: soort === "baas" ? "Baas" : "Gevecht", tekst: "" };
+    const titel = gevecht && (soort === "gevecht" || soort === "baas") ? gevecht.naam : ks.naam;
+    const inhoud = el("div", { class: "knoopuitleg" },
+      el("div", { class: "knoopkop" },
+        MEDAILLON.has(soort) ? el("div", { class: "knoopbeeld", style: { backgroundImage: bg(`knooppunten/${soort}.png`) } }) : null,
+        el("p", {}, KNOOPUITLEG[soort] || ks.tekst)),
+      bezocht ? el("p", { class: "muted" }, "Hier ben je al geweest.") : null,
+      gevecht ? [el("p", { class: "muted" }, "Tik op een vijand om zijn kaart te lezen."), golfRijen(gevecht)] : null);
+    const w = await modaal(titel, inhoud, verder ? [{ tekst: "Sluiten", soort: "stil", waarde: false }, { tekst: verder.tekst, waarde: true }] : [{ tekst: "Sluiten" }]);
+    if (w && verder) verder.doe();
+  }
   let knop;
   if (run.pos.pad == null) {
-    info.append(el("h3", {}, "Kies een pad"), el("p", { class: "muted" }, "Kies je route via de symbolen op de kaart of de lijst hieronder."));
+    info.append(el("h3", {}, "Kies een pad"), el("p", { class: "muted" }, "Tik op een pad om het te bekijken, en op een medaillon om te lezen wat het doet. Je kiest pas als je op de knop drukt."));
     gd.paden.forEach((pad, pi) => {
       if (!pad) return;
-      info.append(el("button", { class: "keuze padknop", style: { width: "100%" }, onclick: () => reis({ soort: "kiesPad", pad: pi }), onpointerenter: () => s.querySelector(`.padkeuze[data-pad="${pi}"]`)?.classList.add("aangewezen"), onpointerleave: () => s.querySelector(`.padkeuze[data-pad="${pi}"]`)?.classList.remove("aangewezen") },
+      info.append(el("button", { class: "keuze padknop", "aria-pressed": "false", data: { pad: pi }, style: { width: "100%" }, onclick: () => wijsPadAan(pi) },
         el("b", { style: { fontSize: "17px" } }, `Pad ${pi + 1}`), el("span", {}, pad.map(k => KNOOPSOORTEN[k.soort].naam).join(" · "))));
     });
+    info.append(padUitleg);
     info.append(el("p", { style: { margin: "6px 0 0" } }, "Daarna: ", el("b", {}, gd.gevecht.naam)));
     info.append(vijandRij(gd.gevecht));
   } else if (volgendeKnoop?.gevecht || volgendeKnoop?.soort === "gevecht" || volgendeKnoop?.soort === "baas") {
@@ -214,9 +267,36 @@ export function kaartScherm(app, opties, overzicht = false) {
   app.replaceChildren(scherm);
 }
 
+/** Een vijandfiche: tik erop en je leest zijn kaart. */
+function vijandFiche(id, aantal = 1) {
+  const v = B().vijanden[id];
+  return el("button", { type: "button", class: `mini ${v.baas ? "baas" : ""}`, title: `${v.naam}: tik om zijn kaart te lezen`, "aria-label": `${v.naam}, bekijk de kaart`,
+    style: { backgroundImage: bg(v.art) }, onclick: e => { e.stopPropagation(); toonVijand(id); } },
+    aantal > 1 ? el("span", { class: "aantal" }, `×${aantal}`) : null);
+}
+
 function vijandRij(def) {
   const ids = [...new Set(vijandenVan(def))];
-  return el("div", { class: "vijandrij" }, ids.map(id => { const v = B().vijanden[id]; return el("div", { class: `mini ${v.baas ? "baas" : ""}`, title: v.naam, style: { backgroundImage: bg(v.art) } }); }));
+  return el("div", { class: "vijandrij" }, ids.map(id => vijandFiche(id)));
+}
+
+/** De vijanden per golf, zoals ze binnenkomen. */
+function golfRijen(def) {
+  return el("div", { class: "golfrijen" }, def.golven.map((golf, i) => {
+    const tel = new Map();
+    for (const x of golf) { const id = typeof x === "string" ? x : x.id; tel.set(id, (tel.get(id) || 0) + 1); }
+    return el("div", { class: "golfrij" }, el("small", {}, def.golven.length > 1 ? `Golf ${i + 1}` : "Vijanden"),
+      el("div", { class: "vijandrij" }, [...tel].map(([id, n]) => vijandFiche(id, n))));
+  }));
+}
+
+function toonVijand(id) {
+  const v = { ...B().vijanden[id], soort: "vijand" };
+  const kaart = kaartEl(id, { def: v });
+  kaart.style.setProperty("--w", "min(220px, 42vw)");
+  // zoals hij het veld op komt: met zijn getallen, statussen en kenmerken
+  const alsEenheid = { aanval: v.aanval, leven: v.leven, maxLeven: v.leven, teller: v.teller, gruwel: v.gruwel, statussen: { ...(v.statussen || {}) }, kenmerken: v.kenmerken || [], mens: v.mens };
+  modaal(v.naam, el("div", { class: "vijanduitleg" }, kaart, el("div", { class: "duitleg" }, uitlegEl(v, alsEenheid).slice(1))), [{ tekst: "Sluiten" }]);
 }
 
 function toonArtefact(id) {
@@ -387,8 +467,8 @@ export function knoopScherm(app, { run, actie }) {
     case "ziekenhuis":
     case "gaarkeuken": {
       const opties = st.soort === "ziekenhuis"
-        ? [["Laat je verzorgen", `Herstel ${Math.round(run.maxLichaam * 0.4)} Lichaam.`], ["Verzorg je bondgenoten", `Alle gewonde bondgenoten genezen (${[...run.stapel, ...run.reserve].filter(i => i.gewond).length} gewond), en je herstelt ${Math.round(run.maxLichaam * 0.15)} Lichaam.`]]
-        : [["Een stille hoek en een kom soep", "Je Geest herstelt helemaal."], ["Een warme maaltijd", "+3 maximaal Lichaam en herstel 5 Lichaam."]];
+        ? [["Laat je verzorgen", `Herstel ${Math.round(run.maxLichaam * 0.4)} Lichaam, tot je maximum van ${run.maxLichaam}.`], ["Verzorg je bondgenoten", `Alle gewonde bondgenoten genezen (${[...run.stapel, ...run.reserve].filter(i => i.gewond).length} gewond), en je herstelt ${Math.round(run.maxLichaam * 0.15)} Lichaam.`]]
+        : [["Een stille hoek en een kom soep", `Je Geest herstelt helemaal, tot ${run.maxGeest}.`], ["Een warme maaltijd", `Je maximale Lichaam wordt 3 hoger (van ${run.maxLichaam} naar ${run.maxLichaam + 3}). Daarna herstel je 5 Lichaam.`]];
       inhoud.push(el("p", { class: "uitleg" }, st.soort === "ziekenhuis" ? "Een vermoeide chirurg veegt zijn handen af. 'Eén ding tegelijk. Wat wordt het?'" : "Zuster Agatha schept op zonder te vragen wie je bent."));
       if (st.klaar) inhoud.push(el("p", { class: "gevolg", style: { textAlign: "center" } }, "Je voelt je beter."));
       else inhoud.push(el("div", { class: "keuzes" }, opties.map(([t, s], i) => el("button", { class: "keuze", onclick: () => actie({ soort: "kies", index: i }) }, el("b", {}, t), el("span", {}, s)))));
@@ -450,7 +530,7 @@ export function knoopScherm(app, { run, actie }) {
         el("div", { class: "obeeld", style: { width: "110px", aspectRatio: "3/4", backgroundImage: bg(baas.art), backgroundSize: "cover", flex: "none", border: "2px solid var(--baas)" } }),
         el("div", {}, el("h3", { style: { color: "var(--goud-licht)" } }, baas.naam), el("p", {}, baas.vermogen || ""), el("p", { class: "muted" }, `Leven ${baas.leven}, aanval ${baas.aanval}, teller ${baas.teller}.`))));
       if (!st.klaar) inhoud.push(el("div", { class: "keuzes" },
-        el("button", { class: "keuze", disabled: run.ponden < 8, onclick: () => actie({ soort: "kies", index: 0 }) }, el("b", {}, "Een rondje (8 Ponden)"), el("span", {}, "Herstel 3 Geest.")),
+        el("button", { class: "keuze", disabled: run.ponden < 8, onclick: () => actie({ soort: "kies", index: 0 }) }, el("b", {}, "Een rondje (8 Ponden)"), el("span", {}, "Herstel 3 Geest, tot je maximum.")),
         el("button", { class: "keuze", onclick: () => actie({ soort: "kies", index: 1 }) }, el("b", {}, "Alleen luisteren"), el("span", {}, "Je onthoudt wat je hoorde."))));
       break;
     }
@@ -487,8 +567,11 @@ function meters(run) {
 function uitkomstTekst(u) {
   const d = [];
   if (u.ponden) d.push(`${u.ponden > 0 ? "+" : ""}${u.ponden} Ponden`);
-  if (u.lichaam) d.push(`${u.lichaam > 0 ? "+" : ""}${u.lichaam} Lichaam`);
-  if (u.geest) d.push(`${u.geest > 0 ? "+" : ""}${u.geest} Geest`);
+  // Herstellen (tot je maximum) of verliezen; een hogere grens heet "maximaal".
+  if (u.lichaam) d.push(u.lichaam > 0 ? `herstel ${u.lichaam} Lichaam` : `verlies ${-u.lichaam} Lichaam`);
+  if (u.maxLichaam) d.push(`+${u.maxLichaam} maximaal Lichaam`);
+  if (u.geest) d.push(u.geest > 0 ? `herstel ${u.geest} Geest` : `verlies ${-u.geest} Geest`);
+  if (u.maxGeest) d.push(`+${u.maxGeest} maximale Geest`);
   if (u.kaart) d.push(/^(klasse|londen)/.test(u.kaart) ? "een kaart" : kaartDef(u.kaart).naam);
   if (u.bondgenoot) d.push(`bondgenoot: ${kaartDef(u.bondgenoot).naam}`);
   if (u.middeltje) d.push("een middeltje");
@@ -497,7 +580,8 @@ function uitkomstTekst(u) {
   if (u.verbeter) d.push(`verbeter ${u.verbeter} ${u.verbeter > 1 ? "kaarten" : "kaart"}`);
   if (u.waanzin) d.push("Waanzin");
   if (u.gevecht) d.push("een zwaar gevecht");
-  return d.join(", ") || "Niets.";
+  const t = d.join(", ");
+  return t ? t.charAt(0).toUpperCase() + t.slice(1) + "." : "Niets.";
 }
 
 function gekregenEl(st) {

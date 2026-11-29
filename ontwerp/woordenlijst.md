@@ -13,7 +13,9 @@ Consistentie is een harde eis. Gebruik deze woorden overal hetzelfde: in kaartte
 | **Verbannen** | Een kaart is weg tot het eind van het gevecht. |
 | **Trekken** | Een kaart van de trekstapel in je hand nemen. Aan het begin van elke beurt trek je aan tot 6. |
 | **Schudden** | Is de trekstapel leeg, dan wordt de aflegstapel geschud en de nieuwe trekstapel. |
-| **Terugroepen** | Een bondgenoot van het veld terug in je hand nemen. Hij geneest helemaal en verliest al zijn statussen. Kost je beurt. |
+| **Terugroepen** | Een bondgenoot van het veld naar je aflegstapel sturen. Hij geneest helemaal en verliest al zijn statussen. Kost je beurt. |
+| **Herstellen** | Punten terugkrijgen (Lichaam, Geest, Leven), nooit boven het maximum. |
+| **Maximaal** | De grens zelf wordt hoger: "+3 maximaal Lichaam". |
 | **Verplaatsen** | Een eigen kaart naar een ander vak zetten. Gratis en onbeperkt. |
 
 ## Getallen

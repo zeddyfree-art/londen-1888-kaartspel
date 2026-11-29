@@ -51,7 +51,7 @@ function zin(e, vijand) {
     case "schroot": return `Herstel ${n} schroot van ${w}.`;
     case "aanwijzing": return `Krijg ${n} Aanwijzing${n > 1 ? "en" : ""}.`;
     case "overtuigen": return `Overtuig een menselijke vijand met ${n} Leven of minder: hij loopt over naar jouw kant${e.voorgoed ? " en blijft voorgoed in je stapel" : " voor dit gevecht"}.`;
-    case "ontmasker": return `Ontmasker ${w}: ${w.startsWith("elke") ? "ze krijgen" : "hij krijgt"} 1 Vervloekt en neemt voortaan 1 schade extra van elke treffer.`;
+    case "ontmasker": return `Ontmasker ${w}: ${w.startsWith("elke") ? "ze krijgen" : "hij krijgt"} 1 Vervloekt en ${w.startsWith("elke") ? "nemen" : "neemt"} voortaan extra schade van elke treffer.`;
     case "aanvalVoorgoed": return `${hoofd(w)} krijgt voorgoed +${n} aanval.`;
     case "verdwijn": return `${hoofd(w)} verdwijnt en komt terug met de volgende golf.`;
     case "naarAchter": return `Zet ${w} achteraan in zijn rij.`;
@@ -65,13 +65,13 @@ export function beschrijf(effecten, vijand = false) {
 }
 
 const KENMERK = {
-  salvo: ["Salvo", "Raakt de hele rij."],
-  scherpschutter: ["Scherpschutter", "Valt de zwakste vijand aan."],
-  achterhoede: ["Achterhoede", "Valt de achterste vijand aan."],
-  trofee: ["Trofee", "Doodt deze kaart een vijand, dan krijgt ze +1 aanval voor de rest van het gevecht."],
+  salvo: ["Salvo", "Raakt alle tegenstanders in de rij.", "Als deze kaart toeslaat, raakt ze niet alleen de voorste tegenstander, maar alle tegenstanders in die rij tegelijk."],
+  scherpschutter: ["Scherpschutter", "Valt de tegenstander met het minste Leven aan.", "Deze kaart kiest zelf haar doel: de tegenstander met het minste Leven, in welke rij die ook staat."],
+  achterhoede: ["Achterhoede", "Valt de achterste tegenstander aan.", "Deze kaart slaat over de voorste tegenstanders heen. Ze valt de achterste tegenstander in de rij aan."],
+  trofee: ["Trofee", "Doodt deze kaart een vijand, dan krijgt ze +1 aanval voor de rest van het gevecht.", "Doodt deze kaart een vijand, dan krijgt ze +1 aanval. Dat blijft zo tot het eind van het gevecht."],
 };
 export const kenmerkNaam = k => KENMERK[k]?.[0] || k;
-export const kenmerkUitleg = k => KENMERK[k]?.[1] || "";
+export const kenmerkUitleg = k => KENMERK[k]?.[2] || KENMERK[k]?.[1] || "";
 
 const REACTIE = {
   geraakt: "Als deze kaart geraakt wordt",
@@ -85,7 +85,10 @@ export function kaartTekst(def, opties = {}) {
   if (def.tekst) regels.push(def.tekst);
   if (def.onspeelbaar) regels.push("Onspeelbaar.");
   if (def.deductie) regels.push(`Deductie: kost ${def.deductie} Aanwijzingen.`);
-  if (def.kenmerken?.length) regels.push(def.kenmerken.filter(k => k !== "trofee" || !opties.verbergTrofee).map(kenmerkNaam).join(", ") + ".");
+  for (const k of def.kenmerken || []) {
+    if (k === "trofee" && opties.verbergTrofee) continue;
+    regels.push(`${kenmerkNaam(k)}: ${klein(KENMERK[k]?.[1] || "")}`);
+  }
   if (def.statussen) for (const [s, n] of Object.entries(def.statussen)) regels.push(`Begint met ${n} ${S[s]}.`);
   if (def.bijBinnenkomst) regels.push("Bij binnenkomst: " + klein(beschrijf(def.bijBinnenkomst, vijand)));
   if (def.bijToeslaan) regels.push((def.aanval != null ? "Bij toeslaan, ook: " : "Bij toeslaan: ") + klein(beschrijf(def.bijToeslaan, vijand)));

@@ -751,8 +751,10 @@ export function doe(oud, actie) {
       if (!levend(u) || u.kant !== "speler" || u.soort !== "bondgenoot" || u.overgelopen) throw new Error("Alleen je eigen bondgenoten kun je terugroepen.");
       haalWeg(g, u);
       u.dood = true; u.teruggeroepen = true;
+      // Terugroepen: de bondgenoot gaat naar de aflegstapel, niet meteen terug in je hand.
+      // Zo komt hij pas terug als je de stapel opnieuw schudt; in je hand terug was te sterk.
       const inst = g.opVeld?.[u.uid];
-      if (inst) g.hand.push(inst);
+      if (inst) g.afleg.push(inst);
       ev(g, { t: "terugroepen", uid: u.uid });
       break;
     }
