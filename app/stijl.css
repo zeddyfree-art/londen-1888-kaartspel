@@ -123,7 +123,6 @@ img { -webkit-user-drag: none; }
 .verlicht .kaart.occult { --rand: var(--violet); box-shadow: 0 0 calc(var(--w)*.12) var(--violet-gloed), 0 0 0 1px rgba(0,0,0,.7); }
 .kaart .soortlabel { position: absolute; top: .3em; left: .35em; font-size: .7em; padding: .05em .45em; border-radius: .6em; background: rgba(0,0,0,.65); color: var(--perkament); text-transform: lowercase; letter-spacing: .03em; }
 .kaart .kosten { position: absolute; top: .25em; right: .25em; width: 1.9em; height: 1.9em; border-radius: 50%; display: grid; place-items: center; font-weight: 700; background: radial-gradient(#9c79d8, #4b2a7a); color: #fff; border: 1px solid #d8c4ff; box-shadow: 0 0 6px rgba(0,0,0,.6); }
-.kaart .zegelteken { position: absolute; top: .25em; left: 50%; transform: translateX(-50%); width: 2em; height: 2em; border-radius: 50%; background: radial-gradient(#e8cf86, #8a6a20); border: 1px solid #fff3c4; box-shadow: 0 0 8px rgba(232,207,134,.8); display: grid; place-items: center; color: #3a2a08; font-size: .8em; }
 .kaart .verbeterd-teken { color: var(--groen); }
 
 /* getallen: aanval, leven, schroot, teller */
@@ -790,8 +789,6 @@ img { -webkit-user-drag: none; }
 @media (prefers-reduced-motion: reduce) { .laag, .laag::before, .laag::after, .laag i, .kaart.angstig .beeld { animation: none !important; } .laag.woede i, .laag.pest i { display: none; } }
 
 /* talismannen */
-.talisman-teken { position: absolute; z-index: 4; left: .3em; bottom: calc(34% + 3.2em); width: 1.9em; height: 1.9em; border-radius: 50%; background-size: cover; background-position: center; border: 2px solid #e8cf86; box-shadow: 0 0 6px #e8cf8699, 0 1px 3px #000; }
-.kaart.veld .talisman-teken { bottom: auto; top: 2.2em; left: .25em; }
 .talisman-ik { width: 46px; height: 46px; border-radius: 50%; background-size: cover; background-position: center; border: 2px solid var(--goud); cursor: pointer; flex: none; }
 .talisman-ik.groot { width: 64px; height: 64px; cursor: default; }
 .losse-talismannen { display: grid; gap: 6px; padding: 10px; border: 1px dashed var(--goud); border-radius: 4px; }
@@ -844,3 +841,40 @@ img { -webkit-user-drag: none; }
 .gevecht.handkeuze .handregel { position: relative; z-index: 7; background: #17201fd9; }
 /* De vergrote kaart toont zelf de tekst; de balk houdt alleen de naam, de doeluitleg en Terugleggen. */
 .gevecht.handkeuze .kaartlezer > :not(.kn):not(.doelhint) { display: none; }
+
+/* ───────── Wat er aan een kaart hangt: Zegel, talisman, verbeterd, gewond ───────── */
+/* Lakzegel: rood was op de rand van het beeld, rechts naast de naam */
+.lakzegel { position: absolute; z-index: 5; right: -.1em; top: calc(60% - .9em); width: 2.5em; height: 2.5em; transform: rotate(-12deg); filter: drop-shadow(0 2px 2px #000b); pointer-events: auto; }
+.lakzegel svg { width: 100%; height: 100%; }
+.lakzegel .lak { fill: #a3231b; stroke: #5e0f0a; stroke-width: 1; }
+.lakzegel .rand { fill: #b8352a; stroke: #ff9c84; stroke-width: 1.3; opacity: .9; }
+.lakzegel .z { fill: none; stroke: #ffd7c4; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+.kaart.met-zegel { box-shadow: 0 0 0 1px rgba(0,0,0,.7), 0 0 calc(var(--w)*.08) #c0392b99, inset 0 0 0 1px rgba(255,180,160,.25); }
+.kaart.veld .lakzegel { top: auto; bottom: 26%; }
+
+/* Talisman: een bedeltje aan een koordje, rechts onder de teller */
+.talisman-teken { position: absolute; z-index: 4; right: .2em; top: 0; width: 2.9em; height: calc(2.6em + 2.9em); pointer-events: auto; }
+.talisman-teken .koord { position: absolute; left: 50%; top: 0; height: 2.75em; border-left: .12em dashed #e8cf86; transform: translateX(-50%); filter: drop-shadow(0 0 1px #000); }
+.talisman-teken .bedel { position: absolute; left: 0; bottom: 0; width: 2.9em; height: 2.9em; border-radius: 50%; background-color: #e8cf86; background-size: cover; background-position: center; border: .14em solid #e8cf86; box-shadow: 0 0 .5em #e8cf86aa, 0 .1em .25em #000; animation: bedel 3.2s ease-in-out infinite; transform-origin: 50% -1.4em; }
+@keyframes bedel { 50% { transform: rotate(6deg); } }
+@media (prefers-reduced-motion: reduce) { .talisman-teken .bedel { animation: none; } }
+.kaart.veld .talisman-teken { height: calc(2.7em + 2.8em); width: 2.8em; }
+.kaart.veld .talisman-teken .bedel { width: 2.8em; height: 2.8em; }
+.kaart.veld .talisman-teken .koord { height: 2.8em; }
+
+/* Verbeterd: een groen plusje en een groene binnenrand */
+.verbeterdteken { position: absolute; z-index: 5; left: 50%; top: calc(60% - 2.35em); transform: translateX(-50%); width: 1.6em; height: 1.6em; border-radius: 50%; display: grid; place-items: center; font: 700 1.15em/1 var(--body); color: #0e2416; background: radial-gradient(#b9f0c9, #4fae72); border: .1em solid #e6ffe9; box-shadow: 0 0 .5em #6fe39acc; }
+.kaart.verbeterd::after { content: ""; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 0 0 .14em #6fe39a99; pointer-events: none; z-index: 6; }
+.kaart.veld .verbeterdteken { top: auto; bottom: calc(19% + 2.2em); width: 1.9em; height: 1.9em; font-size: 1.3em; }
+
+/* Gewond: een verband over het beeld en een rode waas */
+.gewondteken { position: absolute; z-index: 4; left: 50%; top: 22%; width: 3.4em; height: 3.4em; transform: translateX(-50%); filter: drop-shadow(0 2px 2px #000a); pointer-events: auto; }
+.gewondteken svg { width: 100%; height: 100%; }
+.kaart.gewond .beeld { filter: sepia(.35) saturate(.8); }
+.kaart.gewond .beeld::before { content: ""; position: absolute; inset: 0; background: radial-gradient(ellipse at 50% 45%, transparent 40%, #8e1f1688 100%); z-index: 1; }
+
+/* De regels onderaan het tekstvak */
+.kaart .tekstvak .extraregel { margin-top: .3em; padding-top: .25em; border-top: 1px solid #0002; font-size: .88em; line-height: 1.15; }
+.kaart .tekstvak .zegelregel b { color: #8e1f16; }
+.kaart .tekstvak .talismanregel b { color: #7a5a12; }
+.kaart .tekstvak .gewondregel b { color: #8e1f16; }
