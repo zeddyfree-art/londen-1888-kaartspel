@@ -1,4 +1,14 @@
 [
+ { "id": 20, "datum": "29 november 2026", "titel": "Eerst lezen, dan kiezen",
+   "punten": [
+     "Op de kaart van Londen kies je niet meer per ongeluk. Tik op een pad om het te bekijken, of op een medaillon om te lezen wat die plek doet. Pas met de knop Neem pad ga je echt op weg.",
+     "Tik op een vijand bij een gevecht en je leest zijn kaart. Je ziet ook welke vijanden in welke golf komen.",
+     "Kaarten met Achterhoede, Salvo of Scherpschutter hebben een klein teken naast het sterretje. Zo zie je meteen wie ze aanvallen.",
+     "De uitleg is eenvoudiger en uitgebreider. Houd een kaart ingedrukt en je leest onder Wat betekent dat? wat de statussen en woorden op die kaart doen. Ook de spelregels zijn herschreven.",
+     "Herstellen of maximaal? ‘Herstel 3 Geest’ geeft punten terug tot je maximum. ‘+3 maximaal Lichaam’ maakt de grens zelf hoger.",
+     "Een bondgenoot terugroepen stuurt hem nu gezond naar je aflegstapel, niet meer meteen terug in je hand. Dat was te sterk.",
+     "Een gekozen kaart uit je hand is nu twee keer zo groot."
+   ] },
  { "id": 19, "datum": "28 november 2026", "titel": "Een kaart terugleggen",
    "punten": [
      "Heb je een kaart uit je hand gekozen en bedenk je je? Tik op Terugleggen rechts in de balk boven je hand. Op een lege plek tikken of Escape werkt ook."

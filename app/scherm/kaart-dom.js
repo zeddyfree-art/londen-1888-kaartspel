@@ -1,8 +1,8 @@
 // Een kaart tekenen: CSS en SVG, de afbeelding bovenaan. Namen en getallen komen nooit uit een afbeelding.
-import { el, bg, ICOON, STATUSICOON, art } from "./gemeen.js";
+import { el, bg, ICOON, STATUSICOON, KENMERKICOON, art } from "./gemeen.js";
 import { kaartDef, B, metTalisman } from "../motor/bibliotheek.js";
 import { waanzinInStapel } from "../motor/gevecht.js";
-import { kaartTekst, STATUSNAAM, kenmerkNaam } from "../motor/tekst.js";
+import { kaartTekst, STATUSNAAM, kenmerkNaam, kenmerkUitleg } from "../motor/tekst.js";
 
 const SOORTNAAM = { bondgenoot: "bondgenoot", barricade: "barricade", ritueel: "ritueel", spul: "spul", spreuk: "spreuk", middeltje: "middeltje", waanzin: "waanzin", vijand: "vijand", held: "held" };
 
@@ -14,6 +14,16 @@ export function randKlasse(def) {
 }
 
 const isOccult = d => !!(d.effectVerlicht || d.bijToeslaanVerlicht || d.reactieVerlicht || d.occult);
+
+/** De kenmerken die bepalen wie een kaart aanvalt, als kleine tekens naast het sterretje. */
+function kenmerkTekens(kenmerken = []) {
+  const lijst = kenmerken.filter(k => KENMERKICOON[k]);
+  if (!lijst.length) return null;
+  return el("div", { class: "kenmerktekens" }, lijst.map(k => {
+    const label = `${kenmerkNaam(k)}: ${kenmerkUitleg(k)}`;
+    return el("span", { class: `kenmerkteken ${k}`, title: label, "aria-label": label, html: KENMERKICOON[k] });
+  }));
+}
 
 function stat(soort, waarde, extra = "") {
   const svg = soort === "teller" ? (waarde <= 1 ? ICOON.tellerNul : ICOON.teller) : ICOON[soort];
@@ -117,7 +127,7 @@ export function kaartEl(id, opties = {}) {
   pasTekstIn(vak);
   let aanval = def.aanval, leven = def.leven;
   if (inst.gewond) { if (aanval) aanval = Math.floor(aanval / 2); if (leven) leven = Math.ceil(leven / 2); }
-  if (aanval != null && def.soort !== "spul") k.append(stat("aanval", aanval));
+  if (aanval != null && def.soort !== "spul") { k.append(stat("aanval", aanval)); const kt = kenmerkTekens(def.kenmerken); if (kt) k.append(kt); }
   if (def.schroot != null) k.append(stat("schroot", def.schroot));
   else if (leven != null) k.append(stat("leven", leven));
   if (def.teller != null) k.append(stat("teller", def.teller));
@@ -157,7 +167,10 @@ export function eenheidEl(u, opties = {}) {
   k.append(el("div", { class: "naam" }, u.naam.replace(/\+$/, "")));
   if (u.ontmaskerd) k.append(el("div", { class: "ontmaskerd-label", title: "Ontmaskerd: neemt extra schade van elke treffer" }, "ontmaskerd"));
   if (u.overgelopen) k.append(el("div", { class: "ontmaskerd-label overloper", title: "Overgelopen naar jouw kant" }, "overgelopen"));
-  if (u.aanval != null) k.append(stat("aanval", Math.max(0, u.aanval + (u.statussen.woede || 0) - (u.statussen.angst || 0)), u.statussen.woede ? "plus" : ""));
+  if (u.aanval != null) {
+    k.append(stat("aanval", Math.max(0, u.aanval + (u.statussen.woede || 0) - (u.statussen.angst || 0)), u.statussen.woede ? "plus" : ""));
+    const kt = kenmerkTekens(u.kenmerken); if (kt) k.append(kt);
+  }
   if (u.schroot != null) k.append(stat("schroot", Math.max(0, u.schroot)));
   else if (u.leven != null) k.append(stat("leven", Math.max(0, u.leven)));
   if (u.teller != null) {
@@ -203,11 +216,23 @@ export function uitlegEl(def, eenheid, opties = {}) {
   const kenm = (eenheid?.kenmerken || def.kenmerken || []);
   if (eenheid?.trofeeen) kinderen.push(el("p", {}, `Trofee × ${eenheid.trofeeen}`));
   if (statussen.length || kenm.length) {
-    const dl = el("dl");
-    for (const k of kenm) dl.append(el("div", {}, el("dt", {}, kenmerkNaam(k) + ": "), el("dd", {}, (KENMERK_UITLEG[k] || ""))));
+    const dl = el("dl", { class: "uitleglijst" });
+    for (const k of kenm) dl.append(el("div", {}, el("dt", {}, KENMERKICOON[k] ? el("i", { class: "uitlegicoon kenmerk", html: KENMERKICOON[k] }) : null, kenmerkNaam(k) + ": "), el("dd", {}, kenmerkUitleg(k))));
     for (const [s, n] of statussen) dl.append(el("div", {}, el("dt", {}, el("i", { class: `uitlegicoon ${s}`, html: STATUSICOON[s] }), `${STATUSNAAM[s]} ${n}: `), el("dd", {}, STATUS_UITLEG[s])));
     kinderen.push(dl);
   }
+  // Statussen en woorden die in de kaarttekst staan, kort uitgelegd.
+  const tekst = [...t.tekst, ...t.verlicht, def.vermogen?.tekst || ""].join(" ");
+  const alGezien = new Set(statussen.map(([s]) => s));
+  const woorden = el("dl", { class: "uitleglijst begrippen" });
+  for (const [s, naam] of Object.entries(STATUSNAAM)) {
+    if (alGezien.has(s) || !new RegExp(`\\b${naam}\\b`).test(tekst)) continue;
+    woorden.append(el("div", {}, el("dt", {}, el("i", { class: `uitlegicoon ${s}`, html: STATUSICOON[s] }), naam + ": "), el("dd", {}, STATUS_UITLEG[s])));
+  }
+  for (const [patroon, naam, uitleg] of BEGRIP_UITLEG) {
+    if (patroon.test(tekst)) woorden.append(el("div", {}, el("dt", {}, naam + ": "), el("dd", {}, uitleg)));
+  }
+  if (woorden.children.length) kinderen.push(el("p", { class: "begripkop" }, "Wat betekent dat?"), woorden);
   if (eenheid?.aanval != null || eenheid?.leven != null) {
     const delen = [];
     if (eenheid.aanval != null) delen.push(`Aanval ${Math.max(0, eenheid.aanval + (eenheid.statussen?.woede || 0) - (eenheid.statussen?.angst || 0))} (het sterretje): zoveel schade doet een treffer.`);
@@ -226,22 +251,38 @@ export function uitlegEl(def, eenheid, opties = {}) {
   return kinderen;
 }
 
+/* Uitleg van de statussen, in eenvoudige zinnen (taalniveau B1). Ook gebruikt in de spelregels. */
 export const STATUS_UITLEG = {
-  mist: "Teller en reacties staan stil. −1 per beurt.",
-  pest: "Aan het eind van de beurt evenveel schade (geen treffer). −1 per keer.",
-  doorns: "Wie deze kaart treft, krijgt evenveel schade.",
-  gezegend: "Blokkeert de volgende treffer volledig.",
-  bescherming: "Vangt schade op voordat het Leven daalt.",
-  vervloekt: "De volgende treffer doet dubbele schade.",
-  inkt: "Vermogens en reacties doen niets. −1 per beurt.",
-  bekoring: "De volgende aanval treft de eigen kant.",
-  angst: "−1 aanval per punt. −1 na elke eigen aanval.",
-  woede: "+1 schade per punt bij de volgende aanval.",
+  mist: "De kaart staat stil. Haar teller gaat niet omlaag, dus ze slaat niet toe. Ook haar reacties (de regels met !) werken niet. Aan het eind van elke beurt gaat er 1 Mist af.",
+  pest: "De kaart is ziek. Aan het eind van elke beurt krijgt ze evenveel schade als ze Pest heeft. Daarna gaat er 1 Pest af. Met 3 Pest krijgt ze dus eerst 3 schade, dan 2, dan 1. Dit is geen treffer: Gezegend houdt het niet tegen, Bescherming wel.",
+  doorns: "De kaart prikt terug. Treft een tegenstander deze kaart, dan krijgt die tegenstander zelf evenveel schade als de kaart Doorns heeft. Doorns gaat niet vanzelf weg.",
+  gezegend: "De volgende treffer op deze kaart doet helemaal niets: geen schade en geen Gruwel. Per tegengehouden treffer gaat er 1 Gezegend af. Met 2 Gezegend houdt de kaart dus 2 treffers tegen. Schade van Pest of Doorns houdt het niet tegen.",
+  bescherming: "Een schild van punten. Krijgt de kaart schade, dan gaat die eerst van de Bescherming af en pas daarna van het Leven. Een voorbeeld: 3 Bescherming en 5 schade. De Bescherming is dan op en het Leven gaat 2 omlaag. Bescherming gaat niet vanzelf weg.",
+  vervloekt: "De volgende treffer op deze kaart doet dubbele schade. Daarna is de vloek helemaal weg, ook als de kaart meer dan 1 Vervloekt had.",
+  inkt: "De kaart valt nog wel gewoon aan, maar haar extra vermogens werken niet: geen ‘Bij toeslaan’ en geen reacties (de regels met !). Aan het eind van elke beurt gaat er 1 Inkt af.",
+  bekoring: "De kaart is in de war. Haar volgende aanval raakt niet de tegenstander, maar haar eigen kant: de voorste kaart in haar rij. Daarna is de Bekoring weg.",
+  angst: "De kaart is bang en slaat zachter. Elke Angst geeft 1 aanval minder. Na elke aanval van deze kaart gaat er 1 Angst af. Gruwel op een bondgenoot wordt Angst.",
+  woede: "De kaart is boos en slaat harder. Elke Woede geeft 1 schade extra bij haar volgende aanval. Na die aanval is alle Woede weg.",
 };
-const KENMERK_UITLEG = {
-  salvo: "Raakt de hele rij.", scherpschutter: "Valt de zwakste vijand aan.", achterhoede: "Valt de achterste vijand aan.",
-  trofee: "Doodt deze kaart een vijand, dan krijgt ze +1 aanval voor de rest van het gevecht.",
-};
+
+/* Woorden die op kaarten staan, met een korte uitleg. De kaartuitleg toont alleen de woorden die op die kaart voorkomen. */
+export const BEGRIP_UITLEG = [
+  [/treffer|treft/i, "Treffer", "Een aanval die een doel raakt. Schade van Pest of Doorns is geen treffer."],
+  [/gruwel/i, "Gruwel", "Schade aan het verstand. Op je held gaat Gruwel van de Geest af. Op een bondgenoot wordt elke punt Gruwel 1 Angst. Vijanden hebben geen Geest."],
+  [/toeslaan|toeslaat|slaat .*toe/i, "Toeslaan", "De teller van een kaart op het veld komt op 0. De kaart valt dan aan en doet wat er bij ‘Bij toeslaan’ staat. Daarna begint de teller opnieuw."],
+  [/teller/i, "Teller", "Het klokje op een kaart. Aan het eind van elke beurt gaat het 1 omlaag. Op 0 slaat de kaart toe."],
+  [/verbann/i, "Verbannen", "De kaart is weg tot het eind van dit gevecht. In het volgende gevecht heb je hem weer."],
+  [/aanwijzing/i, "Aanwijzingen", "Punten van de speurder (Waarneming). Je betaalt er Deducties mee: sterke kaarten die Aanwijzingen kosten in plaats van Geest."],
+  [/ontmasker/i, "Ontmaskeren", "De vijand krijgt 1 Vervloekt en blijft ontmaskerd tot hij valt. Elke treffer op hem doet 1 schade extra; speel je met Waarneming, dan 2 extra."],
+  [/overtuig|overloopt|loopt over/i, "Overtuigen", "Een menselijke vijand met weinig Leven komt aan jouw kant staan. Hij vecht dan voor jou."],
+  [/geest/i, "Geest", "Het verstand van je held. Bij de helft of lager ben je verlicht. Valt de Geest op 0, dan krijg je een Waanzin-kaart."],
+  [/lichaam/i, "Lichaam", "Het leven van je held. Valt het op 0, dan is de run voorbij."],
+  [/herstel|geneest/i, "Herstellen", "Je krijgt punten terug die je kwijt was, maar nooit meer dan je maximum. ‘Maximaal’ of ‘maximum’ betekent dat de grens zelf hoger wordt."],
+  [/schroot/i, "Schroot", "Het leven van een barricade. Elke treffer kost precies 1 schroot, hoe hard de klap ook is."],
+  [/golf/i, "Golf", "Een groep vijanden die tegelijk binnenkomt. Big Ben telt af naar de volgende golf."],
+  [/big ben/i, "Big Ben", "De klok bovenaan. Slaat hij, dan komt de volgende golf vijanden."],
+  [/afleg/i, "Aflegstapel", "Gespeelde kaarten gaan naar de aflegstapel. Is je trekstapel leeg, dan wordt de aflegstapel geschud en wordt hij je nieuwe trekstapel."],
+];
 
 export function artefactEl(id) {
   const a = B().artefacten[id];

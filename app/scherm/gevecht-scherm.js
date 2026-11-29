@@ -32,6 +32,7 @@ export function gevechtScherm(app, opties) {
     verbergHover();
     const g = opties.g();
     document.body.classList.toggle("verlicht", !!g.verlicht);
+    root.classList.toggle("handkeuze", S.keuze?.soort === "hand");
     root.replaceChildren(
       el("div", { class: "plekbeeld", style: { backgroundImage: bg(opties.plekArt) } }),
       balk(g), slagveld(g), aanwijzing(g), onder(g),
@@ -166,10 +167,10 @@ export function gevechtScherm(app, opties) {
       hand,
       el("button", { class: "stapelvak", style: { backgroundImage: bg("achterkanten/toestanden.jpg") }, title: "Aflegstapel", onclick: () => toonStapel("Aflegstapel", g.afleg) }, el("small", {}, "aflegstapel"), el("b", {}, String(g.afleg.length))),
       el("div", { class: "acties" },
-        el("button", { class: `fluitje ${opgeladen ? "opgeladen" : ""}`, onclick: () => fluit(), title: "Leg je hand af en trek 6 nieuwe kaarten" },
+        el("button", { class: `fluitje ${opgeladen ? "opgeladen" : ""}`, onclick: () => fluit(), title: `Leg je hand af en trek 6 nieuwe kaarten. Kost je beurt, behalve als je ${nodig} beurten niet hebt gefloten.` },
           el("div", { class: "fi", style: { backgroundImage: bg("persoonlijk/politiefluitje.jpg") } }),
           el("div", {}, el("b", {}, "Politiefluitje"), el("span", {}, opgeladen ? "Opgeladen: kost geen beurt" : `Kost je beurt · ${Math.min(g.fluitjeRust, nodig)}/${nodig}`))),
-        el("div", { class: "terugroep", role: "button", data: { doel: "terug" }, "aria-label": "Bondgenoot terugroepen" }, "Bondgenoot terugroepen"),
+        el("div", { class: "terugroep", role: "button", data: { doel: "terug" }, title: "Sleep een bondgenoot hierheen. Hij gaat genezen naar je aflegstapel. Kost je beurt.", "aria-label": "Bondgenoot terugroepen" }, "Bondgenoot terugroepen"),
         zak),
     );
   }
@@ -278,6 +279,7 @@ export function gevechtScherm(app, opties) {
   root.addEventListener("click", e => {
     if (S.bezig || S.sleep) return;
     if (e.target.closest(".kaart, button, .middel, .stapelvak")) return;
+    if (!S.keuze && e.target.closest(".terugroep")) { uitlegTerugroepen(); return; }
     const v = e.target.closest("[data-doel]");
     if (v && S.keuze) tikDoel(v.dataset.doel);
     else if (S.keuze) { S.keuze = null; render(); }
@@ -287,10 +289,22 @@ export function gevechtScherm(app, opties) {
     if (S.bezig) return;
     const g = opties.g();
     if (!fluitjeOpgeladen(g)) {
-      const ok = inst.vraagFluitje === false ? true : await modaal("Politiefluitje", "Je legt je hele hand af en trekt 6 nieuwe kaarten. Dit kost je beurt.", [{ tekst: "Niet nu", waarde: false, soort: "stil" }, { tekst: "Blaas", waarde: true }]);
+      const nodig = g.ctx.artefacten.includes("klokkenbel") ? 2 : FLUITJE_OPLADEN;
+      const ok = inst.vraagFluitje === false ? true : await modaal("Politiefluitje", el("div", {},
+        el("p", {}, "Je legt al je kaarten uit je hand op de aflegstapel en trekt 6 nieuwe kaarten. Handig als je hand slecht is."),
+        el("p", {}, `Nu kost dit je beurt: de vijanden zijn daarna aan de beurt. Heb je ${nodig} beurten niet gefloten, dan is het fluitje opgeladen. Dan kost fluiten geen beurt. Je mag zo vaak fluiten als je wilt.`)),
+        [{ tekst: "Niet nu", waarde: false, soort: "stil" }, { tekst: "Blaas", waarde: true }]);
       if (!ok) return;
     }
     voerUit({ soort: "fluitje" });
+  }
+
+  function uitlegTerugroepen() {
+    modaal("Bondgenoot terugroepen", el("div", {},
+      el("p", {}, "Sleep een eigen bondgenoot van het veld naar dit vak. Of tik eerst op de bondgenoot en daarna hier."),
+      el("p", {}, "De bondgenoot verlaat het veld en gaat naar je aflegstapel. Hij is weer helemaal gezond en zijn statussen zijn weg. Je trekt hem pas weer als je stapel opnieuw geschud wordt."),
+      el("p", {}, "Terugroepen kost je beurt. Je mag het zo vaak doen als je wilt. Handig om een bondgenoot te redden die bijna valt: een gevallen bondgenoot is gewond tot je hem laat verzorgen.")),
+      [{ tekst: "Sluiten" }]);
   }
 
   /* ───────── slepen, tikken, lang drukken ───────── */

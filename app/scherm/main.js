@@ -1,10 +1,10 @@
 // Het begin: data laden, schermen kiezen, de run bewaren.
-import { el, bg, ICOON, STATUSICOON, opslag, melding, modaal, banner } from "./gemeen.js";
+import { el, bg, ICOON, STATUSICOON, KENMERKICOON, opslag, melding, modaal, banner } from "./gemeen.js";
 import { zetBibliotheek, DATABESTANDEN, B, kaartDef } from "../motor/bibliotheek.js";
 import { nieuweRun, runActie, VERSIE } from "../motor/run.js";
 import { maakGevecht, veranderGeest, verlichtDrempel, doe as gevechtDoe } from "../motor/gevecht.js";
 import { speelkamer } from "./speelkamer.js";
-import { STATUSNAAM, kaartTekst } from "../motor/tekst.js";
+import { STATUSNAAM, kaartTekst, kenmerkNaam, kenmerkUitleg } from "../motor/tekst.js";
 import { kaartEl, eenheidEl, STATUS_UITLEG, zetSpeelklasse } from "./kaart-dom.js";
 import { gevechtScherm } from "./gevecht-scherm.js";
 import { LESSEN, richtLesIn, maakHulp } from "./oefening.js";
@@ -315,20 +315,64 @@ function spelregels() {
     el("p", { class: "sfeertekst" }, "Eén nacht in Londen, drie akten, en aan het eind een oude god die wakker wordt. Je trekt met een held en een stapel kaarten door de stad."),
     el("div", { class: "oefenknoppen" }, el("button", { class: "knop", onclick: lessenKiezen }, "Oefenlessen"),
       el("button", { class: "knop stil", onclick: verlichtingProef }, "Probeer Verlichting")),
-    ...S("Het slagveld", "Je speelt links, de vijanden staan rechts. Elke kant heeft twee rijen van drie vakken: de Straat boven en het Riool onder. Het vak het dichtst bij het midden is het voorste. Een kaart valt de voorste vijand in haar eigen rij aan; is die rij leeg, dan de voorste in de andere rij."),
-    ...S("Tellers", "Kaarten zijn gratis, maar elke kaart op het veld heeft een teller (het klokje). Aan het eind van elke beurt gaat elke teller 1 omlaag. Op 0 slaat de kaart toe en begint de teller opnieuw. Eerst slaan de vijanden toe, dan jouw kant, in de volgorde van de nummertjes. Een rood vizier toont wie deze beurt wordt aangevallen."),
-    ...S("Je beurt", "Je hebt 6 kaarten in je hand en doet één ding: een kaart spelen, het politiefluitje blazen (nieuwe hand), of een bondgenoot terugroepen naar je hand (hij geneest helemaal). Je eigen kaarten verplaatsen is gratis. Middeltjes uit je zak kosten ook geen beurt. Er is geen knop om een beurt over te slaan."),
-    ...S("Golven", "Big Ben telt af naar de volgende golf vijanden. Is het veld leeg, dan komt de volgende golf meteen. Versla alle golven, of de baas, om te winnen."),
-    ...S("Lichaam, Geest en Verlichting", "Je held heeft Lichaam en Geest. Valt het Lichaam op 0, dan is de run voorbij. Monsters doen ook Gruwel: dat gaat van je Geest af, of geeft een bondgenoot Angst.", "Bij de helft van je Geest of lager raak je normaal verlicht. Sommige helden en artefacten verhogen die grens. Open je heldenkaart om je eigen drempel te zien. De paarse bliksem markeert de kaarten die hun verlichte tekst gebruiken. Valt je Geest op 0, dan krijg je een Waanzin-kaart in je stapel en herstelt je Geest tot de helft. De Kerk neemt Waanzin weer weg. Voor de occultist is Waanzin ook kracht: een paar verlichte spreuken van Kennis worden sterker per Waanzin-kaart in je stapel."),
+    ...S("Het doel",
+      "Je speelt een run: één nacht in Londen, in drie akten. In elke akte reis je over de kaart van de stad en vecht je tegen vijanden. Aan het eind van elke akte wacht een baas. Versla je de laatste baas, dan heb je gewonnen.",
+      "Je held is de belangrijkste kaart. Valt het Lichaam van je held op 0, dan is de run voorbij."),
+    ...S("Het slagveld",
+      "Jouw kaarten staan links, de vijanden rechts. Elke kant heeft twee rijen van drie vakken: de Straat boven en het Riool onder.",
+      "Het vak het dichtst bij het midden is het voorste vak. Kaarten in het voorste vak worden het eerst geraakt. Zet daarom sterke bondgenoten en barricades vóór je held.",
+      "Een kaart valt normaal de voorste vijand in haar eigen rij aan. Is die rij leeg, dan valt ze de voorste vijand in de andere rij aan. Sommige kaarten kiezen hun doel anders. Dat zie je aan het teken naast het sterretje (zie Kenmerken)."),
+    ...S("Tellers en toeslaan",
+      "Elke kaart op het veld heeft een teller: het klokje rechtsboven. Aan het eind van elke beurt gaat elke teller 1 omlaag. Komt de teller op 0, dan slaat de kaart toe: ze valt aan en doet wat er bij ‘Bij toeslaan’ staat. Daarna begint de teller weer bij het begin.",
+      "Eerst slaan de vijanden toe, daarna jouw kant. De nummertjes onder de kaarten tonen de volgorde. Een rood vizier laat zien wie deze beurt wordt aangevallen. Een rode teller betekent: deze kaart slaat aan het eind van deze beurt toe."),
+    ...S("Je beurt",
+      "Aan het begin van je beurt trek je kaarten tot je er 6 in je hand hebt. Daarna doe je één ding. Dat kan op drie manieren:",
+      "1. Een kaart spelen. Een bondgenoot of barricade zet je in een leeg vak. Een spul of spreuk gebruik je op een doel.",
+      "2. Het politiefluitje blazen. Je legt al je kaarten uit je hand af en trekt 6 nieuwe. Handig als je hand slecht is. Normaal kost dat je beurt. Heb je 4 beurten niet gefloten, dan is het fluitje opgeladen en kost fluiten geen beurt. Je mag zo vaak fluiten als je wilt.",
+      "3. Een bondgenoot terugroepen. Sleep hem naar het vak Bondgenoot terugroepen. Hij verlaat het veld en gaat gezond naar je aflegstapel. Hij komt pas terug als je stapel opnieuw geschud wordt. Zo red je een bondgenoot die bijna valt.",
+      "Gratis, dus zonder je beurt te gebruiken: je eigen kaarten verplaatsen naar een ander vak, en middeltjes uit je zak gebruiken. Een kaart met een Zegel kost ook geen beurt. Je kunt geen beurt overslaan.",
+      "Let op: de held Owen Marsh heeft ook een kaart die Politiefluitje heet. Die kaart is iets anders: ze geeft een vijand Mist."),
+    ...S("Golven",
+      "Vijanden komen in golven. Big Ben, de klok bovenaan, telt af naar de volgende golf. Is het veld leeg, dan komt de volgende golf meteen. Je wint het gevecht als alle golven verslagen zijn. Versla je een baas, dan slaan de andere vijanden op de vlucht."),
+    ...S("Lichaam, Geest en Verlichting",
+      "Je held heeft Lichaam en Geest. Lichaam is zijn leven. Geest is zijn verstand.",
+      "Monsters doen ook Gruwel. Gruwel op je held gaat van zijn Geest af. Gruwel op een bondgenoot wordt Angst.",
+      "Staat je Geest op de helft of lager, dan ben je verlicht. Kaarten met een paarse bliksem gebruiken dan hun verlichte tekst. Die is vaak sterker, maar kost soms Geest. Sommige helden en artefacten verhogen de grens. Tik op je held om je eigen grens te zien.",
+      "Valt je Geest op 0, dan krijg je een Waanzin-kaart in je stapel en komt je Geest terug op de helft. In de Kerk raak je Waanzin weer kwijt."),
+    ...S("Herstellen en maximaal",
+      "‘Herstel 5 Lichaam’ betekent: je krijgt 5 Lichaam terug, maar nooit meer dan je maximum. Staat je Lichaam al vol, dan gebeurt er niets.",
+      "‘+3 maximaal Lichaam’ betekent: de grens zelf wordt 3 hoger. Je kunt dus meer Lichaam hebben dan eerst. Voor Geest werkt het net zo."),
     el("h3", {}, "Statussen"),
+    el("p", {}, "Statussen zijn tekentjes op een kaart. Het getal zegt hoe sterk de status is. Sommige gaan elke beurt 1 omlaag, andere blijven tot ze gebruikt zijn."),
     el("dl", { class: "statusboek" }, Object.entries(STATUS_UITLEG).map(([id, uitleg]) =>
       el("div", {}, el("dt", {}, el("i", { class: `uitlegicoon ${id}`, html: STATUSICOON[id] }), STATUSNAAM[id]), el("dd", {}, uitleg)))),
-    ...S("Kennis", "De occultist. Spreuken kosten vaak Geest en hebben een verlichte tekst. Rituelen zet je als een kaart op het veld: ze hebben een lange teller, slaan één keer toe met een groot effect, en gaan dan naar de aflegstapel. Elke spreuk zet de teller van je held 1 lager."),
-    ...S("Waarneming", "De speurder. Kaarten en je held leveren Aanwijzingen (je held krijgt er één telkens als hij toeslaat). Deducties zijn krachtige kaarten die Aanwijzingen kosten. Ontmaskeren geeft een vijand Vervloekt, en een ontmaskerde vijand neemt voortaan 2 schade extra van elke treffer. Je held valt de zwakste vijand aan."),
-    ...S("Charisma", "De aanvoerder. Je mag zes bondgenoten in je stapel hebben. Overtuigen laat een menselijke vijand (cultisten, logebroeders, lantaarndragers) met weinig Leven overlopen naar jouw kant; met sommige kaarten blijft hij voorgoed in je stapel. Bekoring laat een vijand zijn eigen kant raken."),
-    ...S("Kracht", "Kaarten van de klasse Kracht verdienen trofeeën: wie een vijand doodt, krijgt +1 aanval voor de rest van het gevecht. Barricades hebben schroot in plaats van Leven: elke treffer kost precies 1 schroot, hoe hard hij ook is."),
-    ...S("De kaart van Londen", "Elke akte heeft drie gedeelten. Je kiest steeds een van twee paden, met winkels, rust, ontmoetingen en Scheuren, en elk gedeelte eindigt met een gevecht waarvan je de naam en de vijanden vooraf ziet. Je hebt hooguit vier bondgenoten in je stapel; de rest wacht in de reserve. Een gevallen bondgenoot is gewond tot je hem laat verzorgen."),
-    ...S("Bediening", "Sleep een kaart naar een vak of een doel, of tik op een kaart en daarna op het doel. Kaarten zonder doel speel je door er twee keer op te tikken. Bedenk je je, tik dan op Terugleggen boven je hand, op een lege plek, of druk op Escape.", "Meer weten? Tik op een vijand: je ziet zijn kaart, wat hij doet, zijn vermogens en statussen. Tik twee keer op een eigen kaart op het veld voor hetzelfde. Houd elke kaart lang ingedrukt (of houd de muis erboven) voor de volledige tekst. In de winkel, bij een beloning en in de kist opent het ⓘ-knopje de kaart zonder hem te kiezen.", "Op elke kaart staat linksonder het sterretje: de aanval, zoveel schade doet een treffer. Rechtsonder het hart: het Leven. Rechtsboven de teller."),
+    el("h3", {}, "Kenmerken"),
+    el("p", {}, "Een kenmerk bepaalt wie een kaart aanvalt. Je ziet het als een klein rond teken naast het sterretje."),
+    el("dl", { class: "statusboek" }, ["achterhoede", "salvo", "scherpschutter", "trofee"].map(k =>
+      el("div", {}, el("dt", {}, KENMERKICOON[k] ? el("i", { class: "uitlegicoon kenmerk", html: KENMERKICOON[k] }) : el("i", { class: "uitlegicoon trofee", html: STATUSICOON.trofee }), kenmerkNaam(k)), el("dd", {}, kenmerkUitleg(k))))),
+    ...S("Kennis",
+      "De occultist. Spreuken kosten vaak Geest en hebben een verlichte tekst. Als occultist betaal je voor die verlichte tekst geen extra Geest. Elke spreuk zet de teller van je held 1 lager, zodat hij sneller toeslaat.",
+      "Rituelen zet je op het veld, net als een bondgenoot. Ze hebben een lange teller. Ze slaan één keer toe met een groot effect en gaan daarna naar de aflegstapel.",
+      "Waanzin is voor de occultist ook kracht: een paar verlichte spreuken worden sterker voor elke Waanzin-kaart in je stapel."),
+    ...S("Waarneming",
+      "De speurder. Je held valt altijd de zwakste vijand aan. Hij krijgt 1 Aanwijzing telkens als hij toeslaat, en sommige kaarten geven ook Aanwijzingen.",
+      "Deducties zijn sterke kaarten. Je betaalt ze met Aanwijzingen in plaats van Geest.",
+      "Ontmaskeren geeft een vijand 1 Vervloekt. Hij blijft ontmaskerd tot hij valt: elke treffer op hem doet 2 schade extra."),
+    ...S("Charisma",
+      "De aanvoerder. Je mag zes bondgenoten in je stapel hebben in plaats van vier.",
+      "Overtuigen laat een menselijke vijand met weinig Leven overlopen naar jouw kant. Mensen zijn bijvoorbeeld cultisten, logebroeders en lantaarndragers. Met sommige kaarten blijft hij voorgoed in je stapel.",
+      "Bekoring laat een vijand bij zijn volgende aanval zijn eigen kant raken."),
+    ...S("Kracht",
+      "De vechter. Kaarten van Kracht verdienen trofeeën: doodt zo'n kaart een vijand, dan krijgt ze +1 aanval tot het eind van het gevecht.",
+      "Barricades hebben schroot in plaats van Leven. Elke treffer kost precies 1 schroot, hoe hard de klap ook is. Zo houdt een barricade ook een zware klap tegen."),
+    ...S("De kaart van Londen",
+      "Elke akte heeft drie delen. In elk deel kies je een van twee paden. Op een pad liggen plekken zoals een markt, een ziekenhuis, een kerk of een ontmoeting. Elk deel eindigt met een gevecht.",
+      "Tik op een pad om het te bekijken. Tik op een medaillon om te lezen wat die plek doet, en op een vijand om zijn kaart te lezen. Je kiest pas echt als je op de knop Neem pad drukt.",
+      "Je hebt hooguit vier bondgenoten in je stapel. De rest wacht in de reserve. Valt een bondgenoot in een gevecht, dan is hij gewond: halve aanval en half Leven. In het Ziekenhuis of de Logementen wordt hij weer beter."),
+    ...S("Bediening",
+      "Sleep een kaart naar een vak of een doel. Of tik op een kaart en daarna op het doel. De gekozen kaart wordt twee keer zo groot, zodat je hem goed kunt lezen. Een kaart zonder doel speel je door er twee keer op te tikken. Bedenk je je, tik dan op Terugleggen boven je hand, op een lege plek, of druk op Escape.",
+      "Meer weten? Tik op een vijand: je ziet zijn kaart, wat hij doet en wat zijn statussen betekenen. Tik twee keer op een eigen kaart op het veld voor hetzelfde. Houd een kaart lang ingedrukt (of houd de muis erboven) voor de hele tekst met uitleg. In de winkel, bij een beloning en in de kist opent het ⓘ-knopje de kaart zonder hem te kiezen.",
+      "Op elke kaart staat linksonder het sterretje: de aanval, zoveel schade doet een treffer. Rechtsonder het hart: het Leven. Rechtsboven de teller."),
   ]);
 }
 
