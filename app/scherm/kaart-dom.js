@@ -116,13 +116,18 @@ export function kaartEl(id, opties = {}) {
   if (def.overgelopen) k.append(el("div", { class: "gewondlabel overloper" }, "overgelopen"));
   if (def.statussen) k.append(chips(def.statussen));
   if (def.talisman) k.append(talismanTeken(def.talisman));
-  if (inst.zegel) k.append(el("div", { class: "zegelteken", title: "Zegel: zit in je beginhand en kost geen beurt" }, "Z"));
-  if (inst.gewond) k.append(el("div", { class: "gewondlabel" }, "gewond"));
+  if (inst.zegel) { k.classList.add("met-zegel"); k.append(lakzegel()); }
+  if (inst.gewond) k.append(gewondTeken());
+  if (def.isVerbeterd) { k.classList.add("verbeterd"); k.append(verbeterdTeken()); }
   k.append(el("div", { class: "naam" }, def.naam.replace(/\+$/, ""), def.isVerbeterd ? el("span", { class: "verbeterd-teken" }, " +") : null));
   const t = kaartTekst(def, { verbergTrofee: true });
   const vak = el("div", { class: "tekstvak" });
   vak.append(el("div", { class: "gt" }, t.tekst.join(" ") || (def.sfeer ? el("i", {}, def.sfeer) : "")));
   if (t.verlicht.length) vak.append(el("div", { class: "vt" }, t.verlicht.join(" ")));
+  // wat er aan deze kaart hangt, onderaan in het tekstvak, in de kleur van het teken
+  if (inst.zegel) vak.append(el("div", { class: "extraregel zegelregel" }, el("b", {}, "Zegel: "), "in je beginhand, gratis."));
+  if (def.talisman) { const tl = B().talismannen[def.talisman]; vak.append(el("div", { class: "extraregel talismanregel" }, el("b", {}, "Talisman: "), tl.naam)); }
+  if (inst.gewond) vak.append(el("div", { class: "extraregel gewondregel" }, el("b", {}, "Gewond: "), "half zo sterk tot hij verzorgd is."));
   k.append(vak);
   pasTekstIn(vak);
   let aanval = def.aanval, leven = def.leven;
@@ -134,9 +139,31 @@ export function kaartEl(id, opties = {}) {
   return k;
 }
 
+/** Een talisman hangt aan een koordje over het beeld. */
 function talismanTeken(id) {
   const t = B().talismannen[id];
-  return el("div", { class: "talisman-teken", title: `${t.naam}: ${t.tekst}`, style: { backgroundImage: bg(t.art) } });
+  const label = `Talisman, ${t.naam}: ${t.tekst}`;
+  return el("div", { class: "talisman-teken", title: label, "aria-label": label },
+    el("i", { class: "koord" }), el("span", { class: "bedel", style: { backgroundImage: bg(t.art) } }));
+}
+
+/** Een rood lakzegel: deze kaart zit altijd in je beginhand en kost geen beurt. */
+function lakzegel() {
+  const label = "Zegel: deze kaart zit altijd in je beginhand en kost geen beurt";
+  return el("div", { class: "lakzegel", title: label, "aria-label": label, html:
+    '<svg viewBox="0 0 40 40" aria-hidden="true"><path class="lak" d="M20 1.5c3.6-.3 5.6 2.4 8.6 2.9 3.6.6 5.4 3.3 6.8 6.5 1.3 2.9 3.6 5.1 3.1 9.1-.4 3.3-.6 6.2-2.9 8.6-2.3 2.6-3.9 5.6-7.6 6.6-3 .9-5.3 3.1-8.9 2.8-3.4-.3-5.8-1.9-8.6-3.4-3.1-1.6-5.3-3.5-6.7-6.8-1.2-2.9-3.6-5.4-3.2-9.1.4-3.4 2.2-5.8 3.9-8.4 1.9-2.8 3.8-5.4 7.2-6.6 3.1-1.1 5.1-1.9 8.3-2.2Z"/><circle class="rand" cx="20" cy="20" r="12.5"/><path class="z" d="M14.5 14h11l-11 12h11"/></svg>' });
+}
+
+/** Een groen plusje: de verbeterde versie van de kaart. */
+function verbeterdTeken() {
+  return el("div", { class: "verbeterdteken", title: "Verbeterd: deze kaart werkt sterker", "aria-label": "Verbeterd" }, "+");
+}
+
+/** Een verband: de bondgenoot is gewond. */
+function gewondTeken() {
+  const label = "Gewond: halve aanval en half Leven tot hij verzorgd wordt (Ziekenhuis of Logementen)";
+  return el("div", { class: "gewondteken", title: label, "aria-label": label, html:
+    '<svg viewBox="0 0 24 24" aria-hidden="true"><g transform="rotate(-40 12 12)"><rect x="1.5" y="8" width="21" height="8" rx="4" fill="#f3e6cf" stroke="#7a1d14" stroke-width="1.2"/><rect x="9" y="8" width="6" height="8" fill="#d9c2a0" stroke="#7a1d14" stroke-width="1"/><circle cx="11" cy="10.5" r=".7" fill="#a8342a"/><circle cx="13" cy="13.5" r=".7" fill="#a8342a"/><circle cx="12.6" cy="10.8" r=".6" fill="#a8342a"/></g></svg>' });
 }
 
 /** Laat de kaarttekst passen: is hij te lang voor het tekstvak, dan wordt hij in kleine stappen kleiner (tot 70%). */
@@ -145,7 +172,7 @@ export function pasTekstIn(vak) {
     if (!vak.isConnected || !vak.clientHeight) return;
     vak.style.fontSize = "";
     const basis = parseFloat(getComputedStyle(vak).fontSize);
-    for (let f = 1; f >= 0.7 && vak.scrollHeight > vak.clientHeight + 1; f -= 0.05) vak.style.fontSize = `${(basis * f).toFixed(2)}px`;
+    for (let f = 1; f >= 0.6 && vak.scrollHeight > vak.clientHeight + 1; f -= 0.05) vak.style.fontSize = `${(basis * f).toFixed(2)}px`;
   });
 }
 
@@ -159,6 +186,8 @@ export function eenheidEl(u, opties = {}) {
   k.append(el("div", { class: "beeld", style: { backgroundImage: bg(def.art || u.art) } }));
   k.append(statusLagen(u.statussen));
   if (u.talisman) k.append(talismanTeken(u.talisman));
+  if (u.gewond) k.append(gewondTeken());
+  if (u.verbeterd && u.soort !== "held") { k.classList.add("verbeterd"); k.append(verbeterdTeken()); }
   if (u.soort === "held" || (u.kant === "speler" && isOccult(def))) k.append(onweer());
   if (u.soort === "held" && opties.g) {
     const { geest, maxGeest } = opties.g;
@@ -246,7 +275,8 @@ export function uitlegEl(def, eenheid, opties = {}) {
   if (def.deductie) kinderen.push(el("p", { class: "muted" }, `Deductie: kost ${opties.aanwijzingKost ?? def.deductie} Aanwijzingen. Waarneming krijgt Aanwijzingen van kaarten en telkens als de held toeslaat.`));
   if (eenheid?.mens || def.mens) kinderen.push(el("p", { class: "muted" }, "Een mens, geen monster."));
   if (def.baas) kinderen.push(el("p", { class: "muted" }, "Baas: versla hem en de rest slaat op de vlucht."));
-  if (def.talisman) { const t = B().talismannen[def.talisman]; kinderen.push(el("p", {}, el("b", {}, `Talisman, ${t.naam}: `), t.tekst)); }
+  if (def.isVerbeterd) kinderen.push(el("p", {}, el("b", {}, "Verbeterd: "), "dit is de sterkere versie van de kaart, herkenbaar aan het groene plusje."));
+  if (def.talisman) { const t = B().talismannen[def.talisman]; kinderen.push(el("p", {}, el("b", {}, `Talisman, ${t.naam}: `), t.tekst, " De talisman blijft de hele run aan deze kaart hangen.")); }
   if (def.sfeer) kinderen.push(el("p", { class: "sfeer" }, def.sfeer));
   return kinderen;
 }

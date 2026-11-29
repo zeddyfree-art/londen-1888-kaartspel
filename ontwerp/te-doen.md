@@ -30,6 +30,7 @@ Per fase uit de brief een regel; bovenaan wat er nu speelbaar is. De laatste met
 
 ## Open punten en ideeën
 
+- [x] **Tekens op de kaart (29 november):** Zegel als rood lakzegel (plus regel in het tekstvak en rode gloed), talisman als bedeltje aan een koordje (plus regel *Talisman: naam*), verbeterd als groen plusje met groene binnenrand, gewond als verband met rode waas. Op de hand én op het slagveld. Tekst past zich tot 60% aan.
 - [x] **Uitleg en kiezen (29 november):** op de kaart van Londen kiest een tik op een pad of medaillon nog niets: je leest eerst wat een plek doet (B1-uitleg per knooppunt) en kiest met *Neem pad* of *Ga naar*. Vijandfiches (per golf) openen hun kaart. Kenmerk-icoontjes naast het sterretje (Achterhoede, Salvo, Scherpschutter). Statussen, kenmerken en begrippen op B1 en uitgebreider, in de kaartuitleg (*Wat betekent dat?*) en in de spelregels. Herstel vs. maximaal duidelijk in beloningen. Terugroepen stuurt een bondgenoot nu naar de aflegstapel in plaats van de hand (was te sterk). Gekozen handkaart 2× zo groot. Open: Owen Marsh heeft een kaart *Politiefluitje* met dezelfde naam als de fluitknop; hernoemen?
 - [x] **Terugleggen (28 november):** knop *✕ Terugleggen* in de kaartlezer boven de hand. Eerst kon je een gekozen kaart alleen loslaten door op een lege plek te tikken of met Escape; een tweede tik op een kaart zonder doel speelt hem (dat blijft zo).
 
